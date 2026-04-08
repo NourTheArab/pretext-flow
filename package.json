@@ -1,0 +1,43 @@
+{
+  "name": "pretext-flow",
+  "version": "0.1.0",
+  "description": "Embed anything in text. Built on @chenglou/pretext.",
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@chenglou/pretext": ">=0.0.4"
+  },
+  "devDependencies": {
+    "@chenglou/pretext": "^0.0.4",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "bun test"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nourthearab/pretext-flow"
+  },
+  "keywords": [
+    "pretext",
+    "text-layout",
+    "embed",
+    "flow",
+    "typography",
+    "canvas"
+  ]
+}
