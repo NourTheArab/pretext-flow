@@ -12,6 +12,7 @@ import {
 
 import { shapeIntervalForBand, carveSlots } from './shapes.js'
 import type {
+  CharacterPosition,
   Embed,
   FlowConfig,
   FlowLine,
@@ -63,6 +64,7 @@ export function flowLayout(config: FlowConfig): FlowResult {
     embeds = [],
     minSlotWidth = DEFAULT_MIN_SLOT_WIDTH,
     paragraphGap = DEFAULT_PARAGRAPH_GAP,
+    characterPositions = false,
   } = config
 
   // ── 1. Split into paragraphs ──────────────────────────────
@@ -142,14 +144,20 @@ export function flowLayout(config: FlowConfig): FlowResult {
 
       if (line === null) break // paragraph done
 
-      lines.push({
+      const flowLine: FlowLine = {
         text: line.text,
         x: bestSlot.left,
         y,
         width: line.width,
         slotWidth,
         paragraph: pi,
-      })
+      }
+
+      if (characterPositions && flowLine.text.length > 0) {
+        flowLine.characters = computeCharacterPositions(flowLine)
+      }
+
+      lines.push(flowLine)
 
       cursor = line.end
       y += lineHeight
@@ -225,4 +233,20 @@ function shapeExtent(shape: Embed['shape']): { w: number; h: number } {
     case 'polygon':
       return { w: shape.width, h: shape.height }
   }
+}
+
+/**
+ * Distribute character positions proportionally within the line's rendered width.
+ * Not glyph-exact — distributes evenly based on character count within the line width.
+ */
+function computeCharacterPositions(line: FlowLine): CharacterPosition[] {
+  const chars = [...line.text] // handle multi-byte chars
+  if (chars.length === 0) return []
+  const charWidth = line.width / chars.length
+  return chars.map((char, i) => ({
+    char,
+    x: line.x + i * charWidth,
+    width: charWidth,
+    index: i,
+  }))
 }

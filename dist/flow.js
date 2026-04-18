@@ -34,7 +34,7 @@ const DEFAULT_PARAGRAPH_GAP = 0;
  * ```
  */
 export function flowLayout(config) {
-    const { text, font, width, lineHeight, embeds = [], minSlotWidth = DEFAULT_MIN_SLOT_WIDTH, paragraphGap = DEFAULT_PARAGRAPH_GAP, } = config;
+    const { text, font, width, lineHeight, embeds = [], minSlotWidth = DEFAULT_MIN_SLOT_WIDTH, paragraphGap = DEFAULT_PARAGRAPH_GAP, characterPositions = false, } = config;
     // ── 1. Split into paragraphs ──────────────────────────────
     const paragraphs = text.split('\n');
     // ── 2. Prepare each paragraph with Pretext ────────────────
@@ -93,14 +93,18 @@ export function flowLayout(config) {
             const line = layoutNextLine(prep, cursor, slotWidth);
             if (line === null)
                 break; // paragraph done
-            lines.push({
+            const flowLine = {
                 text: line.text,
                 x: bestSlot.left,
                 y,
                 width: line.width,
                 slotWidth,
                 paragraph: pi,
-            });
+            };
+            if (characterPositions && flowLine.text.length > 0) {
+                flowLine.characters = computeCharacterPositions(flowLine);
+            }
+            lines.push(flowLine);
             cursor = line.end;
             y += lineHeight;
         }
@@ -161,4 +165,20 @@ function shapeExtent(shape) {
         case 'polygon':
             return { w: shape.width, h: shape.height };
     }
+}
+/**
+ * Distribute character positions proportionally within the line's rendered width.
+ * Not glyph-exact — distributes evenly based on character count within the line width.
+ */
+function computeCharacterPositions(line) {
+    const chars = [...line.text]; // handle multi-byte chars
+    if (chars.length === 0)
+        return [];
+    const charWidth = line.width / chars.length;
+    return chars.map((char, i) => ({
+        char,
+        x: line.x + i * charWidth,
+        width: charWidth,
+        index: i,
+    }));
 }

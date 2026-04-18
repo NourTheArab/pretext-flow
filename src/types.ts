@@ -113,6 +113,104 @@ export type FlowConfig = {
    * @default 0
    */
   paragraphGap?: number
+  /**
+   * Compute per-character positions. Needed for character-level effects.
+   * @default false
+   */
+  characterPositions?: boolean
+}
+
+// ── Per-character positions ─────────────────────────────────────
+
+export type CharacterPosition = {
+  /** The character. */
+  char: string
+  /** X position within the line (absolute). */
+  x: number
+  /** Character width in px. */
+  width: number
+  /** Index within the line text. */
+  index: number
+}
+
+export type CharacterTransform = {
+  dx: number
+  dy: number
+  opacity: number
+  scale: number
+  rotation: number
+}
+
+// ── Effects ────────────────────────────────────────────────────
+
+export type EffectContext = {
+  /** Current time in ms. */
+  time: number
+  /** Cursor position (null if not hovering). */
+  cursor: Point | null
+  /** Total layout height. */
+  height: number
+  /** Column width. */
+  width: number
+}
+
+export type Effect = {
+  id: string
+  apply: (
+    char: CharacterPosition,
+    line: FlowLine,
+    context: EffectContext,
+  ) => Partial<CharacterTransform>
+}
+
+// ── Animation ──────────────────────────────────────────────────
+
+export type EasingFunction = (t: number) => number
+export type EasingName = 'linear' | 'easeIn' | 'easeOut' | 'easeInOut' | 'spring'
+
+export type Keyframe = {
+  /** Time in ms from animation start. */
+  time: number
+  /** Embed position at this keyframe. */
+  position: EmbedPosition
+  /** Easing to the NEXT keyframe. */
+  easing?: EasingFunction | EasingName
+}
+
+export type PathSegment =
+  | { type: 'line'; to: Point }
+  | { type: 'bezier'; cp1: Point; cp2: Point; to: Point }
+  | { type: 'arc'; center: Point; radius: number; startAngle: number; endAngle: number }
+
+export type AnimationPath = {
+  segments: PathSegment[]
+  /** Total duration for one traversal in ms. */
+  duration: number
+  easing?: EasingFunction | EasingName
+  loop?: 'none' | 'loop' | 'pingpong'
+}
+
+export type AnimatedEmbed = Embed & {
+  keyframes?: Keyframe[]
+  path?: AnimationPath
+  loop?: 'none' | 'loop' | 'pingpong'
+}
+
+export type AnimationControllerConfig = FlowConfig & {
+  embeds?: AnimatedEmbed[]
+  /** Effects applied per-character on every tick (requires characterPositions: true). */
+  effects?: Effect[]
+}
+
+export type AnimationController = {
+  tick(time: number): FlowResult
+  paused: boolean
+  readonly elapsed: number
+  reset(): void
+  updateConfig(config: Partial<AnimationControllerConfig>): void
+  moveEmbed(id: string, position: EmbedPosition): void
+  /** Set cursor position for cursor-aware effects (e.g. cursorRipple). */
+  setCursor(point: Point | null): void
 }
 
 // ── Flow results ───────────────────────────────────────────────
@@ -130,6 +228,8 @@ export type FlowLine = {
   slotWidth: number
   /** Which paragraph (0-indexed) this line belongs to. */
   paragraph: number
+  /** Per-character positions (only when characterPositions is true). */
+  characters?: CharacterPosition[]
 }
 
 export type ResolvedEmbed = {
@@ -148,4 +248,6 @@ export type FlowResult = {
   embeds: ResolvedEmbed[]
   /** Total height of the laid-out content. */
   height: number
+  /** Per-character transforms from effects (only when effects are applied). */
+  characterTransforms?: Array<Array<CharacterTransform>>
 }

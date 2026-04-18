@@ -130,6 +130,7 @@ function mockFlowLayout(config: FlowConfig): FlowResult {
     embeds = [],
     minSlotWidth = 24,
     paragraphGap = 0,
+    characterPositions = false,
   } = config
 
   const paragraphs = text.split('\n')
@@ -215,14 +216,27 @@ function mockFlowLayout(config: FlowConfig): FlowResult {
 
       const line = mockMaterializeLineRange(prep, range)
 
-      lines.push({
+      const flowLine: any = {
         text: line.text,
         x: bestSlot.left,
         y,
         width: line.width,
         slotWidth,
         paragraph: pi,
-      })
+      }
+
+      if (characterPositions && line.text.length > 0) {
+        const chars = [...line.text]
+        const charW = line.width / chars.length
+        flowLine.characters = chars.map((c: string, i: number) => ({
+          char: c,
+          x: bestSlot.left + i * charW,
+          width: charW,
+          index: i,
+        }))
+      }
+
+      lines.push(flowLine)
 
       cursor = range.end
       y += lineHeight
@@ -534,5 +548,313 @@ describe('flowLayout — stress tests', () => {
     expect(result.lines.length).toBeGreaterThan(200)
     // Should finish in reasonable time
     expect(elapsed).toBeLessThan(5000)
+  })
+})
+
+describe('flowLayout — characterPositions', () => {
+  test('characters array is populated when enabled', () => {
+    const result = mockFlowLayout({
+      text: 'Hello world',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      characterPositions: true,
+    })
+    expect(result.lines[0]!.characters).toBeDefined()
+    expect(result.lines[0]!.characters!.length).toBe(11)
+  })
+
+  test('characters array is absent when disabled', () => {
+    const result = mockFlowLayout({
+      text: 'Hello world',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      characterPositions: false,
+    })
+    expect(result.lines[0]!.characters).toBeUndefined()
+  })
+
+  test('character widths sum to line width', () => {
+    const result = mockFlowLayout({
+      text: 'The quick brown fox jumps',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      characterPositions: true,
+    })
+    for (const line of result.lines) {
+      if (!line.characters || line.characters.length === 0) continue
+      const totalWidth = line.characters.reduce((s, c) => s + c.width, 0)
+      expect(totalWidth).toBeCloseTo(line.width, 5)
+    }
+  })
+
+  test('character positions are contiguous (no gaps)', () => {
+    const result = mockFlowLayout({
+      text: 'ABCDEF',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      characterPositions: true,
+    })
+    const chars = result.lines[0]!.characters!
+    for (let i = 1; i < chars.length; i++) {
+      expect(chars[i]!.x).toBeCloseTo(chars[i - 1]!.x + chars[i - 1]!.width, 5)
+    }
+  })
+
+  test('first character x matches line x', () => {
+    const result = mockFlowLayout({
+      text: 'Test',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      characterPositions: true,
+    })
+    expect(result.lines[0]!.characters![0]!.x).toBe(result.lines[0]!.x)
+  })
+
+  test('character chars match line text', () => {
+    const result = mockFlowLayout({
+      text: 'Hello',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      characterPositions: true,
+    })
+    const assembled = result.lines[0]!.characters!.map(c => c.char).join('')
+    expect(assembled).toBe(result.lines[0]!.text)
+  })
+})
+
+// ═══════════════════════════════════════════════════════════════
+// Edge cases — additional coverage
+// ═══════════════════════════════════════════════════════════════
+
+describe('flowLayout — missing edge cases', () => {
+  test('multiple empty paragraphs', () => {
+    const result = mockFlowLayout({
+      text: '\n\n',
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 24,
+    })
+    // Three paragraphs (split by \n): ['', '', '']
+    // Empty paragraphs produce no lines
+    expect(result.lines.length).toBe(0)
+    expect(result.height).toBe(0)
+  })
+
+  test('single newline produces two empty paragraphs', () => {
+    const result = mockFlowLayout({
+      text: '\n',
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 24,
+    })
+    expect(result.lines.length).toBe(0)
+  })
+
+  test('embed wider than column is still resolved', () => {
+    const result = mockFlowLayout({
+      text: 'Hello world test',
+      font: '16px Arial',
+      width: 200,
+      lineHeight: 20,
+      embeds: [{
+        id: 'wide',
+        shape: { type: 'rect', width: 400, height: 40 },
+        position: { type: 'absolute', x: 0, y: 0 },
+        margin: 0,
+      }],
+    })
+    // Embed is resolved even though wider than column
+    expect(result.embeds[0]!.rect.width).toBe(400)
+    // Lines should skip the blocked region
+    if (result.lines.length > 0) {
+      expect(result.lines[0]!.y).toBeGreaterThanOrEqual(40)
+    }
+  })
+
+  test('overlapping embeds at same position', () => {
+    const result = mockFlowLayout({
+      text: 'Word '.repeat(200),
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 20,
+      embeds: [
+        {
+          id: 'box1',
+          shape: { type: 'rect', width: 80, height: 60 },
+          position: { type: 'absolute', x: 100, y: 50 },
+          margin: 10,
+        },
+        {
+          id: 'box2',
+          shape: { type: 'rect', width: 80, height: 60 },
+          position: { type: 'absolute', x: 100, y: 50 },
+          margin: 10,
+        },
+      ],
+    })
+    // Should not crash; both embeds resolved
+    expect(result.embeds.length).toBe(2)
+    expect(result.lines.length).toBeGreaterThan(0)
+    // Both rects have the same position
+    expect(result.embeds[0]!.rect).toEqual(result.embeds[1]!.rect)
+  })
+
+  test('paragraphGap: 0 explicit equals default', () => {
+    const withExplicitZero = mockFlowLayout({
+      text: 'First.\nSecond.',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      paragraphGap: 0,
+    })
+    const withDefault = mockFlowLayout({
+      text: 'First.\nSecond.',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+    })
+    expect(withExplicitZero.height).toBe(withDefault.height)
+    expect(withExplicitZero.lines.length).toBe(withDefault.lines.length)
+  })
+
+  test('flow position side left places at x=0', () => {
+    const result = mockFlowLayout({
+      text: 'Word '.repeat(100),
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 20,
+      embeds: [{
+        id: 'left',
+        shape: { type: 'rect', width: 60, height: 40 },
+        position: { type: 'flow', paragraph: 0, progress: 0.5, side: 'left' },
+      }],
+    })
+    expect(result.embeds[0]!.rect.x).toBe(0)
+  })
+
+  test('flow position side center places at midpoint', () => {
+    const result = mockFlowLayout({
+      text: 'Word '.repeat(100),
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 20,
+      embeds: [{
+        id: 'center',
+        shape: { type: 'rect', width: 60, height: 40 },
+        position: { type: 'flow', paragraph: 0, progress: 0.5, side: 'center' },
+      }],
+    })
+    expect(result.embeds[0]!.rect.x).toBe((400 - 60) / 2)
+  })
+
+  test('flow position paragraph out of range clamps', () => {
+    const result = mockFlowLayout({
+      text: 'Hello',
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 24,
+      embeds: [{
+        id: 'oob',
+        shape: { type: 'rect', width: 40, height: 20 },
+        position: { type: 'flow', paragraph: 999, progress: 0.5, side: 'right' },
+      }],
+    })
+    // Should clamp to last paragraph (0 in this case)
+    expect(result.embeds[0]!.rect.x).toBe(400 - 40)
+    // y should be based on paragraph 0's extent
+    expect(result.embeds[0]!.rect.y).toBeDefined()
+  })
+
+  test('ellipse embed shape resolves correctly', () => {
+    const result = mockFlowLayout({
+      text: 'Word '.repeat(100),
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 20,
+      embeds: [{
+        id: 'ellipse',
+        shape: { type: 'ellipse', radiusX: 60, radiusY: 30 },
+        position: { type: 'absolute', x: 140, y: 80 },
+      }],
+    })
+    expect(result.embeds[0]!.rect.width).toBe(120)
+    expect(result.embeds[0]!.rect.height).toBe(60)
+  })
+
+  test('polygon embed shape resolves correctly', () => {
+    const result = mockFlowLayout({
+      text: 'Word '.repeat(100),
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 20,
+      embeds: [{
+        id: 'poly',
+        shape: {
+          type: 'polygon',
+          width: 100,
+          height: 100,
+          points: [
+            { x: 0.5, y: 0 },
+            { x: 1, y: 0.5 },
+            { x: 0.5, y: 1 },
+            { x: 0, y: 0.5 },
+          ],
+        },
+        position: { type: 'absolute', x: 150, y: 50 },
+      }],
+    })
+    expect(result.embeds[0]!.rect.width).toBe(100)
+    expect(result.embeds[0]!.rect.height).toBe(100)
+  })
+
+  test('text with only whitespace', () => {
+    const result = mockFlowLayout({
+      text: '   ',
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 24,
+    })
+    // Whitespace-only text may or may not produce a line depending on mock
+    // Main assertion: no crash
+    expect(result.height).toBeGreaterThanOrEqual(0)
+  })
+
+  test('embed with zero margin', () => {
+    const result = mockFlowLayout({
+      text: 'Word '.repeat(100),
+      font: '16px Arial',
+      width: 400,
+      lineHeight: 20,
+      embeds: [{
+        id: 'tight',
+        shape: { type: 'rect', width: 80, height: 60 },
+        position: { type: 'absolute', x: 160, y: 40 },
+        margin: 0,
+      }],
+    })
+    // Lines adjacent to the embed should start right at the embed edge
+    const affected = result.lines.filter(l => l.y >= 40 && l.y < 100)
+    for (const line of affected) {
+      // Text should be pushed to left of embed or right of embed
+      expect(line.x + line.slotWidth <= 160 || line.x >= 240).toBe(true)
+    }
+  })
+
+  test('very large paragraph gap', () => {
+    const result = mockFlowLayout({
+      text: 'First.\nSecond.',
+      font: '16px Arial',
+      width: 500,
+      lineHeight: 24,
+      paragraphGap: 1000,
+    })
+    expect(result.height).toBe(24 + 1000 + 24)
+    expect(result.lines[1]!.y).toBe(24 + 1000)
   })
 })
