@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>pretext-flow - Shape-aware text on top of Pretext</title>
+<meta name="description" content="pretext-flow is NourTheArab's shape-aware layout layer for Pretext. Flow text around embeds, reroute it live, and animate without custom geometry code.">
+<script>
+document.documentElement.classList.toggle('file-mode', location.protocol === 'file:')
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./demo-site.css">
+<script type="importmap">
+{
+  "imports": {
+    "@chenglou/pretext": "https://esm.sh/@chenglou/pretext@0.0.4"
+  }
+}
+</script>
+</head>
+<body>
+<div class="transport-warning" role="status">
+  Interactive modules are blocked in <code>file://</code> mode. Run <code>npm run preview</code> and open
+  <code>http://127.0.0.1:4173/tests/index.html</code>.
+</div>
+
+<header class="top-bar">
+  <a class="brand" href="#top">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-text">
+      <strong>pretext-flow</strong>
+      <span>shape-aware layout for Pretext</span>
+    </span>
+  </a>
+</header>
+
+<main class="page" id="top">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Built by NourTheArab on top of Pretext</p>
+      <h1 class="hero-title">Make Pretext easier to use.</h1>
+      <p class="hero-summary">
+        pretext-flow is the missing abstraction on top of Pretext: shape-aware layout, embed placement,
+        live rerouting, and animation-ready output without hand-writing the geometry every time.
+      </p>
+
+      <button class="install-strip install-strip-button" id="copy-install" type="button" aria-label="Copy npm install command">
+        <code class="install-command-inline">$ npm install pretext-flow</code>
+        <span class="install-hint">Click anywhere to copy</span>
+      </button>
+      <p class="hero-status" id="copy-status" aria-live="polite"></p>
+
+      <div class="hero-actions">
+        <a class="button" href="#effects">Open live demo</a>
+        <a class="button" href="https://github.com/NourTheArab/pretext-flow" target="_blank" rel="noreferrer">GitHub</a>
+      </div>
+
+      <dl class="hero-facts">
+        <div>
+          <dt>Returns</dt>
+          <dd>Positioned lines and resolved embed rects you can render anywhere.</dd>
+        </div>
+        <div>
+          <dt>Reroutes</dt>
+          <dd>Live drag interactions without collapsing into hand-rolled layout hacks.</dd>
+        </div>
+        <div>
+          <dt>Keeps</dt>
+          <dd>Readable text behaving like text, even when the surface starts moving.</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="hero-stage">
+      <div class="runtime-fallback hero-runtime-fallback">
+        <div class="fallback-eyebrow">Live waterfall disabled in file mode</div>
+        <p>
+          The hero animation and demo runtime use ES modules. Open the page over HTTP to activate the live version.
+        </p>
+        <pre>npm run preview
+http://127.0.0.1:4173/tests/index.html</pre>
+      </div>
+      <canvas id="hero-waterfall" aria-label="Animated waterfall visual"></canvas>
+    </div>
+  </section>
+
+  <section class="narrative" id="what-it-is">
+    <div class="section-intro">
+      <p class="eyebrow">What it is</p>
+      <h2>The missing layer between Pretext and the final surface.</h2>
+      <p class="section-copy">
+        Pretext is extremely fast at measuring and breaking text. pretext-flow adds the part people
+        keep rewriting in every demo: obstacle routing, interval carving, embed placement, and the
+        layout data you need for interaction or motion.
+      </p>
+    </div>
+
+    <div class="narrative-grid">
+      <article class="narrative-panel">
+        <p>
+          If all you need is line breaking, Pretext already gets you there. The difficult part starts
+          when text has to move around something real: an image, a note card, a pull quote, a logo,
+          or a draggable object inside the copy.
+        </p>
+        <p>
+          pretext-flow turns that repeated geometry work into a reusable API. You describe the text,
+          width, font, line height, and embeds once. The library solves the open channels and returns
+          a layout result that can be rendered however you want.
+        </p>
+        <p>
+          That makes it easier to build readable editorial layouts, interactive experiments, and
+          animated text surfaces without dropping back into one-off collision code.
+        </p>
+      </article>
+
+      <aside class="process-panel">
+        <ol class="process-list">
+          <li>
+            <span>1</span>
+            <div>
+              <h3>Measure text fast</h3>
+              <p>Pretext handles line breaking without browser layout measurements.</p>
+            </div>
+          </li>
+          <li>
+            <span>2</span>
+            <div>
+              <h3>Carve around embeds</h3>
+              <p>pretext-flow resolves blocked space for each line band and finds the open slot.</p>
+            </div>
+          </li>
+          <li>
+            <span>3</span>
+            <div>
+              <h3>Render or animate it</h3>
+              <p>The same result can feed selectable DOM text, canvas motion, or custom renderers.</p>
+            </div>
+          </li>
+        </ol>
+
+        <pre class="mini-diagram">text + font + width + embeds
+            |
+            v
+     blocked intervals per band
+            |
+            v
+      widest open slot for text
+            |
+            v
+ positioned lines + embed rects</pre>
+      </aside>
+    </div>
+  </section>
+
+  <section class="motion" id="effects">
+    <div class="section-intro">
+      <p class="eyebrow">Animated text</p>
+      <h2>Readable, even while it moves.</h2>
+      <p class="section-copy">
+        These examples stay in live DOM text instead of flattening into a screenshot. One follows
+        Artemis II on a free-return arc around the Moon. The other lets a short story breathe under
+        the cursor while keeping the copy selectable.
+      </p>
+    </div>
+
+    <div class="motion-grid">
+      <article class="motion-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-label">Live mission layout</p>
+            <h3>Artemis II, still copyable.</h3>
+          </div>
+          <p class="panel-copy">
+            Orion loops around a live Moon embed on a free-return path, and the article reroutes around
+            both objects without turning into a screenshot.
+          </p>
+        </div>
+        <div class="motion-shell">
+          <div id="animation-demo" class="motion-demo motion-demo-layout">
+            <div class="loading-state">Loading the animated layout demo...</div>
+          </div>
+          <div class="runtime-fallback canvas-runtime-fallback">
+            <div class="fallback-eyebrow">Animation preview needs HTTP</div>
+            <p>The controller demo starts when the module runtime loads.</p>
+          </div>
+        </div>
+        <div class="panel-controls">
+          <button class="button" id="toggle-animation" type="button">Pause</button>
+          <label class="range-control" for="motion-speed">
+            <span>Tempo</span>
+            <input id="motion-speed" class="range-input" type="range" min="20" max="100" value="52">
+            <output id="motion-speed-output" class="range-output">flight pace</output>
+          </label>
+          <label class="range-control" for="motion-sweep">
+            <span>Arc</span>
+            <input id="motion-sweep" class="range-input" type="range" min="20" max="100" value="20">
+            <output id="motion-sweep-output" class="range-output">near side</output>
+          </label>
+        </div>
+      </article>
+
+      <article class="motion-panel">
+        <div class="panel-head">
+          <div>
+            <p class="panel-label">Selectable short story</p>
+            <h3>A short story that stays text.</h3>
+          </div>
+          <p class="panel-copy">
+            Move through the panel and the paragraph loosens like a page catching weather. The letters
+            stay in live DOM text, so pausing and copying still work.
+          </p>
+        </div>
+        <div class="motion-shell">
+          <div id="effects-demo" class="motion-demo motion-demo-effects">
+            <div class="loading-state">Loading the animated type demo...</div>
+          </div>
+          <div class="runtime-fallback canvas-runtime-fallback">
+            <div class="fallback-eyebrow">Effects preview needs HTTP</div>
+            <p>The effect layer starts when the module runtime loads.</p>
+          </div>
+        </div>
+        <div class="panel-controls">
+          <button class="button" id="toggle-effects" type="button">Pause</button>
+          <label class="range-control range-control-wide" for="effects-intensity">
+            <span>Intensity</span>
+            <input id="effects-intensity" class="range-input" type="range" min="0" max="100" value="34">
+            <output id="effects-intensity-output" class="range-output">page drift</output>
+          </label>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="themes-section" id="themes">
+    <div class="section-intro">
+      <p class="eyebrow">Color themes</p>
+      <h2>Pick an element. The layout follows.</h2>
+      <p class="section-copy">
+        Each theme switches the content, the palette, and the moving object. The text still reroutes
+        in live DOM as the embed travels its path, so you can select and copy it regardless of
+        which element is in motion.
+      </p>
+    </div>
+
+    <div class="themes-shell">
+      <div id="color-themes-demo" class="themes-demo">
+        <div class="loading-state">Loading color themes demo...</div>
+      </div>
+      <div class="runtime-fallback canvas-runtime-fallback">
+        <div class="fallback-eyebrow">Themes panel needs HTTP</div>
+        <p>The theme animation starts when the module runtime loads.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="coda" id="timer">
+    <div class="section-intro">
+      <p class="eyebrow">Reading timer</p>
+      <h2>A pacing tool can live inside the text.</h2>
+      <p class="section-copy">
+        This experiment moves a timer marker through a live article every few seconds. It is a useful
+        pattern for guided reading, recitation, and study breaks, and it uses the same obstacle-aware
+        layout engine as the rest of the page.
+      </p>
+    </div>
+
+    <div class="reading-panel">
+      <div class="panel-head">
+        <div>
+          <p class="panel-label">Timed reading surface</p>
+          <h3>A marker that steps line by line.</h3>
+        </div>
+        <p class="panel-copy">
+          Set the pace and let the marker descend. The text reroutes around it in real time, which turns
+          line measurement into a practical reading aid instead of a hidden implementation detail.
+        </p>
+      </div>
+
+      <div id="reading-timer-demo" class="reading-demo">
+        <div class="loading-state">Loading the reading timer...</div>
+      </div>
+
+      <div class="reading-controls">
+        <button class="button" id="toggle-reading" type="button">Pause</button>
+        <label class="range-control" for="reading-seconds">
+          <span>Seconds per step</span>
+          <input id="reading-seconds" class="range-input" type="range" min="2" max="12" value="5">
+          <output id="reading-seconds-output" class="range-output">5 sec</output>
+        </label>
+        <label class="range-control" for="reading-advance">
+          <span>Lines per step</span>
+          <input id="reading-advance" class="range-input" type="range" min="1" max="4" value="1">
+          <output id="reading-advance-output" class="range-output">1 line</output>
+        </label>
+      </div>
+
+      <div class="reading-meta">
+        <p class="reading-counter">
+          <span>Current line</span>
+          <strong id="reading-line">1</strong>
+          <span>of</span>
+          <strong id="reading-total-lines">0</strong>
+        </p>
+        <p class="reading-counter">
+          <span>Next step in</span>
+          <strong id="reading-countdown">5.0s</strong>
+        </p>
+      </div>
+
+      <div class="coda-links">
+        <a href="https://github.com/NourTheArab/pretext-flow" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://www.npmjs.com/package/pretext-flow" target="_blank" rel="noreferrer">npm</a>
+        <a href="https://github.com/chenglou/pretext" target="_blank" rel="noreferrer">Pretext</a>
+        <a href="https://nourthearab.com" target="_blank" rel="noreferrer">nourthearab.com</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="signature" id="reflow">
+    <div class="section-intro">
+      <p class="eyebrow">Live reflow demo</p>
+      <h2>Read it, then drag it.</h2>
+      <p class="section-copy">
+        The article below is rendered from the real package output using selectable DOM text.
+        The pool and note card are real embeds, not decorative overlays.
+      </p>
+      <p class="section-note">Drag the pool or the note card, the text reroutes in place.</p>
+    </div>
+
+    <div class="signature-grid">
+      <div class="reflow-panel">
+        <div class="reflow-topbar">
+          <div class="reflow-actions">
+            <button class="button" id="reset-demo" type="button">Reset positions</button>
+          </div>
+        </div>
+
+        <div id="reflow-demo" class="reflow-demo">
+          <div class="loading-state">Loading the live reflow demo...</div>
+          <div class="runtime-fallback panel-runtime-fallback">
+            <div class="fallback-eyebrow">Why nothing is moving</div>
+            <p>
+              The page is being opened as a local file, so the browser blocks the module script that powers the real demo.
+            </p>
+            <pre>npm run preview
+http://127.0.0.1:4173/tests/index.html</pre>
+          </div>
+        </div>
+      </div>
+
+      <aside class="details-panel">
+        <div class="detail-block">
+          <p class="detail-label">Live article</p>
+          <h3>Readable, draggable, still text.</h3>
+          <p>
+            This surface is rendered from the real library output as DOM text, so you can move the embeds
+            and still copy the article like a normal page.
+          </p>
+        </div>
+
+        <div class="detail-grid">
+          <div>
+            <span>Layout</span>
+            <strong id="metric-layout">0.0ms</strong>
+          </div>
+          <div>
+            <span>Lines</span>
+            <strong id="metric-lines">0</strong>
+          </div>
+          <div>
+            <span>Embeds</span>
+            <strong id="metric-embeds">0</strong>
+          </div>
+          <div>
+            <span>Reflows</span>
+            <strong id="metric-reflows">0</strong>
+          </div>
+        </div>
+
+        <div class="detail-block">
+          <p class="detail-label">Under cursor</p>
+          <dl class="inspector-list">
+            <div>
+              <dt>Embed</dt>
+              <dd id="inspect-embed">none</dd>
+            </div>
+            <div>
+              <dt>Character</dt>
+              <dd id="inspect-character">none</dd>
+            </div>
+            <div>
+              <dt>Line</dt>
+              <dd id="inspect-line">-</dd>
+            </div>
+            <div>
+              <dt>Point</dt>
+              <dd id="inspect-point">0, 0</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="detail-block">
+          <p class="detail-label">Why it helps</p>
+          <ul class="bullet-list">
+            <li>Readable text stays selectable while embeds remain draggable.</li>
+            <li>The hard geometry work is abstracted into one reusable layout call.</li>
+            <li>The same output can feed static pages, interactions, or animated renderers.</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="api" id="api">
+    <div class="section-intro">
+      <p class="eyebrow">API</p>
+      <h2>The API stays small. The layout problem doesn't.</h2>
+      <p class="section-copy">
+        Pretext handles the measurement. pretext-flow gives you the shape-aware layer people usually
+        end up rebuilding around it: obstacle routing, resolved embeds, hit testing, and motion-ready output.
+      </p>
+    </div>
+
+    <div class="api-grid">
+      <div class="code-panel">
+        <div class="snippet-tabs" id="snippet-tabs" aria-label="API examples">
+          <button class="snippet-tab active" type="button" data-snippet="layout">FLOWLAYOUT()</button>
+          <button class="snippet-tab" type="button" data-snippet="animate">ANIMATE</button>
+          <button class="snippet-tab" type="button" data-snippet="interact">INTERACT</button>
+        </div>
+        <pre class="code-block"><code id="snippet-output"></code></pre>
+      </div>
+
+      <aside class="api-panel">
+        <div class="install-card">
+          <p class="detail-label">Install</p>
+          <pre class="install-command">npm install pretext-flow</pre>
+          <p>Built by NourTheArab on top of Pretext to cut down the geometry work around it.</p>
+        </div>
+
+        <div class="api-pill-list">
+          <span>flowLayout</span>
+          <span>createAnimationController</span>
+          <span>ambientDrift</span>
+          <span>cursorRipple</span>
+          <span>wave</span>
+          <span>inkDensity</span>
+          <span>hitTest</span>
+          <span>hitTestCharacter</span>
+        </div>
+
+        <div class="api-briefs">
+          <div>
+            <h3>Flow once, render anywhere</h3>
+            <p>The layout result can drive live DOM text, canvas motion, SVG experiments, or your own renderer.</p>
+          </div>
+          <div>
+            <h3>Keep text behaving like text</h3>
+            <p>The main demo stays in the DOM so selection, copying, and interaction don't disappear just because it moves.</p>
+          </div>
+          <div>
+            <h3>Motion without fake overlays</h3>
+            <p>Animated embeds and character effects can reuse the same layout data instead of starting from scratch in a second system.</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="footer-grid">
+    <div>
+      <p class="eyebrow">pretext-flow</p>
+      <h2>Shape-aware text for real surfaces.</h2>
+      <p class="footer-copy">
+        Built by NourTheArab on top of Pretext for people who want flowing and animated text without
+        rebuilding the geometry every time.
+      </p>
+    </div>
+
+    <div class="footer-links">
+      <a href="https://github.com/NourTheArab/pretext-flow" target="_blank" rel="noreferrer">GitHub</a>
+      <a href="https://www.npmjs.com/package/pretext-flow" target="_blank" rel="noreferrer">npm</a>
+      <a href="https://github.com/chenglou/pretext" target="_blank" rel="noreferrer">Pretext</a>
+      <a href="https://nourthearab.com" target="_blank" rel="noreferrer">nourthearab.com</a>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="./demo-site.js"></script>
+</body>
+</html>
