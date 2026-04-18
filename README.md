@@ -2,7 +2,7 @@
 
 # pretext-flow
 
-**Embed anything in text, now without the geometry code.**
+**Embed anything in text. Shapes. Animations. Interactions. No geometry code.**
 
 The missing abstraction layer for [@chenglou/pretext](https://github.com/chenglou/pretext).
 
@@ -11,9 +11,32 @@ The missing abstraction layer for [@chenglou/pretext](https://github.com/chenglo
 [![Built on Pretext](https://img.shields.io/badge/built%20on-pretext-e8a44a.svg)](https://github.com/chenglou/pretext)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](https://www.typescriptlang.org/)
 
-[Live Demo](https://nourthearab.com/pretext-flow-demo/) · [npm](https://www.npmjs.com/package/pretext-flow) · [GitHub](https://github.com/nourthearab/pretext-flow)
+<br>
+
+<a href="https://nourthearab.com/pretext-flow/">
+  <img src="docs/demo.gif" alt="pretext-flow live demo — click to open" width="420">
+</a>
+
+<sub>↑ Click to open the live demo</sub>
+
+<br>
+
+[Live Demo](https://nourthearab.com/pretext-flow/) · [npm](https://www.npmjs.com/package/pretext-flow) · [GitHub](https://github.com/nourthearab/pretext-flow)
 
 </div>
+
+---
+
+<p align="center">
+  <a href="#install">Install</a> •
+  <a href="#shapes">Shapes</a> •
+  <a href="#positioning">Positioning</a> •
+  <a href="#animation">Animation</a> •
+  <a href="#effects">Effects</a> •
+  <a href="#hit-testing">Hit Testing</a> •
+  <a href="#api-reference">API</a> •
+  <a href="#performance">Performance</a>
+</p>
 
 ---
 
@@ -21,9 +44,11 @@ The missing abstraction layer for [@chenglou/pretext](https://github.com/chenglo
 
 Pretext changed how text works on the web. It measures and positions text without touching the DOM, hundreds of times faster than traditional methods. But Pretext is a *measurement engine*. It tells you where characters go. It doesn't know about the things you want to put *between* them.
 
-Every Pretext demo that embeds objects in text (the [Bun mascot](https://x.com/bunjavascript/status/2038113201246908503), the [Situational Awareness layout](https://x.com/Yuchenj_UW/status/2038303942606803178) and the [editorial engine](https://chenglou.me/pretext/editorial-engine/)) writes its own collision code from scratch. Circle intersection math. Interval carving. Line-by-line obstacle routing. 200 to 400 lines, every time, for every demo.
+Every Pretext demo that embeds objects in text — the [Bun mascot](https://x.com/bunjavascript/status/2038113201246908503), the [Situational Awareness layout](https://x.com/Yuchenj_UW/status/2038303942606803178), the [editorial engine](https://chenglou.me/pretext/editorial-engine/) — writes its own collision code from scratch. Circle intersection math. Interval carving. Line-by-line obstacle routing. 200 to 400 lines, every time, for every demo.
 
 pretext-flow is that code, written once, tested, and published.
+
+---
 
 ## What it does
 
@@ -64,21 +89,25 @@ const result = flowLayout({
 // result.height → total content height
 ```
 
+---
+
 ## The bigger picture
 
-Print magazines have done this for a hundred years. Text flows around photographs, illustrations, pull quotes, and advertisements. The reader's eye moves naturally around the embedded content. It feels designed, not interrupted.
+Print magazines have done this for a hundred years. Text flows around photographs, illustrations, pull quotes, and advertisements. The reader's eye moves naturally. It feels designed, not interrupted.
 
-The web never had this. CSS `float` is static. CSS `shape-outside` requires alpha masks and doesn't respond to interaction. Every "text wrapping around an image" solution on the web is a hack built on top of layout primitives that were never designed for it.
+The web never had this. CSS `float` is static. CSS `shape-outside` requires alpha masks and doesn't respond to interaction. Every "text wrapping around an image" solution on the web is a hack built on layout primitives never designed for it.
 
-Pretext removed the performance barrier. pretext-flow removes the complexity barrier. Together they make magazine-style text flow a first-class web capability, interactive and real-time, at 60fps.
+Pretext removed the performance barrier. pretext-flow removes the complexity barrier. Together they make magazine-style text flow a first-class web capability — interactive and real-time, at 60fps.
 
 This opens doors that didn't exist before:
 
 - **Editorial layouts** where text wraps organically around photographs, charts, and illustrations
-- **Branded content** where a company's logo or product lives inside the reading flow, not beside it
+- **Branded content** where a logo or product lives inside the reading flow, not beside it
 - **In-text interactive widgets** that readers engage with while reading, not in a separate block
 - **Accessible advertising** that exists within the content experience rather than interrupting it
 - **Creative typography** where text flows around animated shapes, user-controlled objects, or generative art
+
+---
 
 ## Install
 
@@ -88,61 +117,60 @@ npm install pretext-flow @chenglou/pretext
 
 `@chenglou/pretext` is a peer dependency. You bring your own version.
 
+---
+
 ## Shapes
 
-Text flows around shapes. Four types are supported:
+Four shape types for text to flow around:
 
 ```ts
-// Circle: logos, avatars, icons
 { type: 'circle', radius: 50 }
 
-// Rectangle: images, cards, banners
 { type: 'rect', width: 200, height: 120 }
 
-// Ellipse: organic, asymmetric shapes
 { type: 'ellipse', radiusX: 80, radiusY: 40 }
 
-// Polygon: arbitrary outlines (normalized 0-1 points)
 {
   type: 'polygon',
   width: 200,
   height: 200,
   points: [
     { x: 0.5, y: 0 },
-    { x: 1, y: 0.5 },
+    { x: 1,   y: 0.5 },
     { x: 0.5, y: 1 },
-    { x: 0, y: 0.5 },
+    { x: 0,   y: 0.5 },
   ],
 }
 ```
 
+---
+
 ## Positioning
 
-Two modes for placing embeds:
-
-**Absolute** positions the embed at exact pixel coordinates. Good for draggable elements or fixed layouts.
+**Absolute** — exact pixel coordinates. Good for draggable or fixed layouts.
 
 ```ts
 position: { type: 'absolute', x: 300, y: 100 }
 ```
 
-**Flow** anchors the embed relative to a paragraph's vertical extent. Good for editorial layouts where content length varies.
+**Flow** — relative to a paragraph's vertical extent. Good for editorial layouts where content length varies.
 
 ```ts
 position: {
   type: 'flow',
-  paragraph: 0,       // which paragraph (split by \n)
-  progress: 0.4,      // 40% down the paragraph
-  side: 'right',      // 'left' | 'right' | 'center'
+  paragraph: 0,    // which paragraph (split by \n)
+  progress: 0.4,   // 40% down the paragraph
+  side: 'right',   // 'left' | 'right' | 'center'
 }
 ```
+
+---
 
 ## Rendering
 
 pretext-flow is **renderer-agnostic**. It returns data. You draw it.
 
 **Canvas:**
-
 ```ts
 const { lines, embeds } = flowLayout(config)
 
@@ -155,7 +183,6 @@ for (const embed of embeds) {
 ```
 
 **DOM:**
-
 ```ts
 for (const line of lines) {
   const span = document.createElement('span')
@@ -166,69 +193,206 @@ for (const line of lines) {
 ```
 
 **React:**
-
 ```tsx
 function FlowText({ config }) {
   const canvasRef = useRef(null)
-
   useEffect(() => {
     const { lines } = flowLayout(config)
     const ctx = canvasRef.current.getContext('2d')
     ctx.font = config.font
-    for (const line of lines) {
-      ctx.fillText(line.text, line.x, line.y + config.lineHeight)
-    }
+    for (const line of lines) ctx.fillText(line.text, line.x, line.y + config.lineHeight)
   }, [config])
-
   return <canvas ref={canvasRef} />
 }
 ```
 
-## Multiple embeds
+---
+
+## Animation
+
+> **New in v0.2**
+
+Embeds follow paths, hold keyframes, and loop — all at 60fps without touching the DOM.
 
 ```ts
-flowLayout({
-  text: longArticle,
-  font: '18px Palatino',
-  width: 800,
-  lineHeight: 28,
+import { createAnimationController } from 'pretext-flow'
+
+const controller = createAnimationController({
+  text: article,
+  font: '18px Georgia',
+  width: 600,
+  lineHeight: 26,
   embeds: [
     {
-      id: 'hero-image',
-      shape: { type: 'rect', width: 200, height: 150 },
-      position: { type: 'flow', paragraph: 0, progress: 0.2, side: 'right' },
-      margin: 20,
-    },
-    {
-      id: 'pull-quote',
-      shape: { type: 'circle', radius: 30 },
-      position: { type: 'flow', paragraph: 2, progress: 0.5, side: 'left' },
-      margin: 12,
-    },
-    {
-      id: 'ad-unit',
-      shape: { type: 'rect', width: 160, height: 120 },
-      position: { type: 'flow', paragraph: 4, progress: 0.3, side: 'right' },
-      margin: 16,
-      data: { advertiser: 'acme', campaign: 'spring-2026' },
+      id: 'orbit',
+      shape: { type: 'circle', radius: 24 },
+      position: { type: 'flow', paragraph: 0, progress: 0.5, side: 'right' },
+      path: {
+        segments: [
+          {
+            type: 'arc',
+            center: { x: 300, y: 120 },
+            radius: 80,
+            startAngle: 0,
+            endAngle: Math.PI * 2,
+          },
+        ],
+        duration: 4000,
+        loop: 'loop',
+      },
     },
   ],
 })
+
+// In your rAF loop:
+function frame(now) {
+  const result = controller.tick(now)
+  render(result)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+controller.paused = true  // pause / resume
+controller.reset()        // restart from t=0
 ```
 
-## API reference
+---
+
+## Effects
+
+> **New in v0.2**
+
+Per-character text effects on every tick. Requires `characterPositions: true`.
+
+```ts
+import { createAnimationController, ambientDrift, cursorRipple } from 'pretext-flow'
+
+const controller = createAnimationController({
+  text: article,
+  font: '18px Georgia',
+  width: 600,
+  lineHeight: 26,
+  characterPositions: true,
+  effects: [
+    ambientDrift({ amplitude: 2, speed: 0.6 }),
+    cursorRipple({ radius: 80, strength: 6 }),
+  ],
+  embeds: [],
+})
+
+canvas.addEventListener('mousemove', e => {
+  controller.setCursor({ x: e.offsetX, y: e.offsetY })
+})
+```
+
+| Effect | Description |
+| --- | --- |
+| `ambientDrift(options)` | Slow sinusoidal float — characters drift independently |
+| `cursorRipple(options)` | Characters near the cursor are pushed away |
+| `wave(options)` | Horizontal wave rolling through the text |
+| `inkDensity(options)` | Character opacity pulses in a spreading ink pattern |
+
+---
+
+## Hit Testing
+
+> **New in v0.2**
+
+```ts
+import { hitTest, hitTestCharacter } from 'pretext-flow'
+
+canvas.addEventListener('click', e => {
+  const pt = { x: e.offsetX, y: e.offsetY }
+
+  const embed = hitTest(result.embeds, pt)
+  if (embed) console.log('clicked embed:', embed.id)
+
+  const char = hitTestCharacter(result.lines, pt)
+  if (char) console.log('clicked char:', char.char, 'at line', char.lineIndex)
+})
+```
+
+---
+
+## Events
+
+> **New in v0.2**
+
+High-level pointer events on embeds — hover, click, drag.
+
+```ts
+import { createEmbedEventDispatcher } from 'pretext-flow'
+
+const dispatch = createEmbedEventDispatcher(result.embeds, {
+  onClick:    (embed, pt)          => console.log('clicked', embed.id),
+  onHover:    (embed, pt)          => setCursor('pointer'),
+  onHoverEnd: ()                   => setCursor('default'),
+  onDragEnd:  (embed, newPosition) => controller.moveEmbed(embed.id, newPosition),
+})
+
+canvas.addEventListener('pointermove', e => dispatch.move({ x: e.offsetX, y: e.offsetY }))
+canvas.addEventListener('pointerdown', e => dispatch.down({ x: e.offsetX, y: e.offsetY }))
+canvas.addEventListener('pointerup',   e => dispatch.up({ x: e.offsetX, y: e.offsetY }))
+```
+
+---
+
+## Templates
+
+> **New in v0.2**
+
+Pre-built layout presets for common editorial patterns.
+
+```ts
+import { mergeTemplate, TEMPLATES } from 'pretext-flow'
+
+const config = mergeTemplate(TEMPLATES.pullQuote, { text: article, width: 680 })
+const result = flowLayout(config)
+```
+
+---
+
+## Hull Extraction
+
+> **New in v0.2**
+
+Extract a polygon outline from an image's alpha channel for precise wrapping around irregular shapes.
+
+```ts
+import { hullFromImage } from 'pretext-flow'
+
+const hull = await hullFromImage(imageElement, { threshold: 0.1, simplify: 4 })
+
+flowLayout({
+  text: article,
+  font: '18px Georgia',
+  width: 600,
+  lineHeight: 26,
+  embeds: [{
+    id: 'figure',
+    shape: hull,
+    position: { type: 'absolute', x: 320, y: 40 },
+    margin: 12,
+  }],
+})
+```
+
+---
+
+## API Reference
 
 ### `flowLayout(config: FlowConfig): FlowResult`
 
-| Config field   | Type      | Default | Description                           |
-| -------------- | --------- | ------- | ------------------------------------- |
-| `text`         | `string`  |         | Text content. `\n` = paragraph break  |
-| `font`         | `string`  |         | CSS font shorthand                    |
-| `width`        | `number`  |         | Column width in px                    |
-| `lineHeight`   | `number`  |         | Line height in px                     |
-| `embeds`       | `Embed[]` | `[]`    | Objects to embed in the flow          |
-| `minSlotWidth` | `number`  | `24`    | Discard text slots narrower than this |
-| `paragraphGap` | `number`  | `0`     | Extra spacing between paragraphs (px) |
+| Config field         | Type      | Default | Description                                              |
+| -------------------- | --------- | ------- | -------------------------------------------------------- |
+| `text`               | `string`  |         | Text content. `\n` = paragraph break                     |
+| `font`               | `string`  |         | CSS font shorthand                                       |
+| `width`              | `number`  |         | Column width in px                                       |
+| `lineHeight`         | `number`  |         | Line height in px                                        |
+| `embeds`             | `Embed[]` | `[]`    | Objects to embed in the flow                             |
+| `minSlotWidth`       | `number`  | `24`    | Discard text slots narrower than this                    |
+| `paragraphGap`       | `number`  | `0`     | Extra spacing between paragraphs (px)                    |
+| `characterPositions` | `boolean` | `false` | Compute per-character positions (required for effects)   |
 
 ### `FlowResult`
 
@@ -238,19 +402,28 @@ flowLayout({
 | `embeds` | `ResolvedEmbed[]` | Resolved embed bounding rects |
 | `height` | `number`          | Total content height          |
 
-### Low-level utilities
+### `createAnimationController(config): AnimationController`
 
-The geometry primitives are exported for advanced use:
+| Method / Property              | Description                                             |
+| ------------------------------ | ------------------------------------------------------- |
+| `tick(time: number): FlowResult` | Advance to `time` ms and return the current layout    |
+| `paused: boolean`              | Get or set pause state                                  |
+| `elapsed: number`              | Current animation time in ms                            |
+| `reset()`                      | Restart from t=0                                        |
+| `updateConfig(partial)`        | Hot-swap text, font, width, or embeds                   |
+| `moveEmbed(id, position)`      | Override an embed's position at runtime                 |
+| `setCursor(point \| null)`     | Update cursor position for cursor-aware effects         |
+
+### Low-level utilities
 
 ```ts
 import { shapeIntervalForBand, carveSlots } from 'pretext-flow'
 
-// Blocked horizontal interval of a shape at a given Y band
 const interval = shapeIntervalForBand(shape, rect, bandTop, bandBottom, margin)
-
-// Carve available text slots from a base interval minus blocked intervals
-const slots = carveSlots(baseInterval, blockedIntervals, minWidth)
+const slots    = carveSlots(baseInterval, blockedIntervals, minWidth)
 ```
+
+---
 
 ## How it works
 
@@ -258,46 +431,47 @@ const slots = carveSlots(baseInterval, blockedIntervals, minWidth)
 2. **Prepare** each paragraph with Pretext's `prepareWithSegments()`
 3. **First pass:** compute each paragraph's vertical extent (without embeds) to resolve `flow` positions
 4. **Resolve** each embed's position to an absolute bounding rect
-5. **Second pass:** for each text line band:
-   - Compute which embeds overlap at this Y
-   - Get the blocked horizontal interval for each overlapping shape
-   - Carve available text slots from the full column width
-   - Call Pretext's `layoutNextLine()` with the widest available slot
-   - Record the positioned line
+5. **Second pass:** for each text line band — compute overlapping embeds, carve available text slots, call Pretext's `layoutNextLine()` with the widest slot
 6. **Return** all positioned lines and resolved embed rects
 
 All text measurement goes through Pretext. Zero DOM reads. Zero reflows.
+
+---
 
 ## Performance
 
 Tested in-browser against real Pretext, no mocks:
 
-| Scenario                         | Result                    |
-| -------------------------------- | ------------------------- |
-| 10,000 words + 3 embeds          | ~1,200 lines in ~17ms     |
-| 10 simultaneous embeds           | ~90 lines in ~2ms         |
-| 60-frame drag simulation         | avg 0.4ms, max 1.0ms      |
-| Headroom under 16ms frame budget | 40x                       |
+| Scenario                         | Result                  |
+| -------------------------------- | ----------------------- |
+| 10,000 words + 3 embeds          | ~1,200 lines in ~17ms   |
+| 10 simultaneous embeds           | ~90 lines in ~2ms       |
+| 60-frame drag simulation         | avg 0.4ms, max 1.0ms    |
+| Headroom under 16ms frame budget | 40×                     |
 
-53 unit tests + 17 browser stress tests. [Run them live.](https://nourthearab.com/pretext-flow-demo/)
+167 unit tests + browser stress tests. [Run them live.](https://nourthearab.com/pretext-flow/)
+
+---
 
 ## Development
 
-Tests use [Bun](https://bun.sh/) as the test runner:
+Tests use [Bun](https://bun.sh/):
 
 ```bash
 npm install         # install dependencies
-bun test            # run 53 tests (requires Bun)
+bun test            # run 167 tests (requires Bun)
 npx tsc --noEmit    # type-check
 npm run build       # compile to dist/
+npm run preview     # local HTTP server for the demo
 ```
 
-Geometry tests (`tests/shapes.test.ts`) are pure math, no browser needed. Flow tests (`tests/flow.test.ts`) use a character-width mock for Pretext since Canvas is browser-only. The [live demo](https://nourthearab.com/pretext-flow-demo/) runs 17 additional stress tests against real Pretext with no mocks.
-
+---
 ## Acknowledgments
 
-- [Cheng Lou](https://github.com/chenglou) for [Pretext](https://github.com/chenglou/pretext). The foundation this is built on.
+- [Cheng Lou](https://github.com/chenglou) for [Pretext](https://github.com/chenglou/pretext) — the foundation this is built on.
 - The `wrap-geometry.ts` patterns in Pretext's demo source informed the collision math.
+
+---
 
 ## License
 
